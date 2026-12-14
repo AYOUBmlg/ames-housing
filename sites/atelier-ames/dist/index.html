@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explorez les prévisions de Gradient Boosting sur les ventes de logements à Ames en 2010.">
+  <meta name="theme-color" content="#102c2a">
+  <title>Atelier Ames — Estimation immobilière</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="wordmark" href="#intro"><span class="brand-mark" aria-hidden="true"></span> Atelier Ames</a>
+      <a class="header-link" href="#modeles">Résultats des modèles</a>
+    </div>
+  </header>
+
+  <div class="hero" id="intro">
+    <div class="wrap hero-inner">
+      <div>
+        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span> Ames Housing · Ventes de 2010</p>
+        <h1>Que vaut<br>cette maison&nbsp;?</h1>
+        <p class="intro">Explorez les estimations de Gradient Boosting et comparez-les aux prix auxquels les maisons se sont vendues.</p>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>Ventes dans le test final</dt><dd id="test-count">341</dd></div>
+        <div><dt>Erreur absolue moyenne</dt><dd id="hero-mae">14 309&nbsp;$</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <noscript><p class="error">Activez JavaScript pour explorer les ventes.</p></noscript>
+    <p id="app-error" class="error" role="alert" hidden>Les données de la démo n’ont pas pu être chargées.</p>
+    <section class="workspace" aria-label="Démo interactive" hidden>
+      <div class="mode-bar" role="group" aria-label="Mode de démonstration">
+        <button type="button" class="mode" id="test-mode" aria-pressed="true">Test de 2010</button>
+        <button type="button" class="mode" id="scenario-mode" aria-pressed="false">Simuler la surface</button>
+      </div>
+
+      <div class="workspace-grid">
+        <aside class="case-panel" aria-label="Sélection de la vente">
+          <h2>Choisir une vente</h2>
+          <fieldset class="surface-filter">
+            <legend>Surface habitable (pi²)</legend>
+            <div class="surface-bounds">
+              <div>
+                <label for="surface-min">Minimum</label>
+                <input type="number" id="surface-min" min="0" step="1" aria-describedby="filter-status">
+              </div>
+              <div>
+                <label for="surface-max">Maximum</label>
+                <input type="number" id="surface-max" min="0" step="1" aria-describedby="filter-status">
+              </div>
+            </div>
+            <div class="filter-footer">
+              <p id="filter-status" role="status"></p>
+              <button type="button" id="clear-filter">Effacer</button>
+            </div>
+          </fieldset>
+          <label for="sale">Vente et quartier</label>
+          <div class="select-wrap"><select id="sale"></select></div>
+          <div class="case-actions" id="case-actions">
+            <button type="button" id="case-standard">Prix typique</button>
+            <button type="button" id="case-outlier">Plus grand écart</button>
+          </div>
+          <dl class="profile" id="case-profile">
+            <div><dt>Surface habitable</dt><dd id="case-area"></dd></div>
+            <div><dt>Année de construction</dt><dd id="case-year"></dd></div>
+            <div><dt>Qualité générale</dt><dd id="case-quality"></dd></div>
+            <div><dt>Places de garage</dt><dd id="case-garage"></dd></div>
+          </dl>
+        </aside>
+
+        <div class="results-panel">
+          <p id="empty-results" class="empty-results" hidden>Modifiez les limites de surface ou effacez le filtre pour afficher une vente.</p>
+          <section id="test-panel" aria-labelledby="test-title">
+            <div class="result-heading"><div><p class="eyebrow">Gradient Boosting</p><h2 id="test-title">Prédiction et prix réel</h2></div><span id="case-id" class="case-ref"></span></div>
+            <div class="price-grid">
+              <div><span>Prix prédit</span><strong id="estimate"></strong></div>
+              <div><span>Prix réel</span><strong id="actual"></strong></div>
+            </div>
+            <div class="scale" aria-hidden="true">
+              <div class="bar-row"><span>Prédit</span><div class="track"><div class="fill teal" id="estimate-bar"></div></div></div>
+              <div class="bar-row"><span>Réel</span><div class="track"><div class="fill slate" id="actual-bar"></div></div></div>
+            </div>
+            <div class="result-band" id="test-band" role="status">
+              <div><span class="result-tag" id="estimate-direction"></span><strong id="signed-error"></strong></div>
+              <p id="estimate-insight"></p>
+            </div>
+          </section>
+
+          <section id="scenario-panel" aria-labelledby="scenario-title" hidden>
+            <div class="result-heading"><div><p class="eyebrow">Gradient Boosting</p><h2 id="scenario-title">Et si la surface changeait&nbsp;?</h2></div><span id="scenario-case-id" class="case-ref"></span></div>
+            <p class="scenario-note">La simulation modifie la surface habitable du profil sélectionné. Les autres caractéristiques du profil servent de base au calcul.</p>
+            <div class="slider-heading"><label for="surface-slider">Surface simulée</label><output id="surface-label" for="surface-slider"></output></div>
+            <input type="range" id="surface-slider" min="0" max="10" value="5" step="1">
+            <div class="range-labels" aria-hidden="true"><span>−25 %</span><span>Surface d’origine</span><span>+25 %</span></div>
+            <div class="price-grid scenario-prices">
+              <div><span>Estimation d’origine</span><strong id="original-estimate"></strong></div>
+              <div><span>Estimation simulée</span><strong id="scenario-estimate"></strong></div>
+            </div>
+            <div class="result-band" id="scenario-band" role="status">
+              <div><span class="result-tag">Variation estimée</span><strong id="scenario-difference"></strong></div>
+              <button type="button" id="scenario-reset">Réinitialiser</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="method" id="modeles" aria-labelledby="method-title">
+      <div><h2 id="method-title">Quel modèle se trompe le moins&nbsp;?</h2><p>Sur les ventes de 2010, la MAE indique de combien de dollars la prédiction s’écarte du prix réel, en moyenne.</p></div>
+      <dl class="model-mae">
+        <div class="leading-model"><dt>Gradient Boosting</dt><dd id="gb-mae">14 309&nbsp;$</dd></div>
+        <div><dt>Random Forest</dt><dd id="rf-mae">15 588&nbsp;$</dd></div>
+        <div><dt>Référence du prix médian</dt><dd id="median-mae">52 386&nbsp;$</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="wrap footer"><span>Entraînement sur les ventes de 2006 à 2009 · Prix en dollars américains</span><a href="https://jse.amstat.org/v19n3/decock.pdf">Source&nbsp;: Ames Housing</a></footer>
+</body>
+</html>
